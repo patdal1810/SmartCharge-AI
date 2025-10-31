@@ -4,7 +4,7 @@
 
 ---
 
-## 🧠 Project Overview
+## Project Overview
 
 **SmartCharge AI** is designed to predict how much electricity an electric vehicle will consume during each residential charging session.  
 By combining **charging-behavior features** (start time, duration, weekday, user type) with **local traffic density**, the model learns non-linear relationships that drive real-world EV energy demand.
