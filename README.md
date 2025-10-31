@@ -1,217 +1,225 @@
-# ⚡ Predicting Residential EV Charging Loads using Neural Networks
+# SmartCharge AI — Intelligent EV Charging Load Prediction with Neural Networks
 
-> A data science project using **PyTorch**, **Pandas**, and **scikit-learn** to predict electric vehicle (EV) charging loads (kWh) from real-world residential charging and local traffic data.
+> A **Machine Learning Engineering** project that leverages deep neural networks and statistical baselines to predict **electric vehicle (EV) charging loads (kWh)** from real-world residential and traffic data.
 
 ---
 
 ## 🧠 Project Overview
 
-This project trains a **neural network regressor** to estimate the **energy consumed (El_kWh)** during each EV charging session, based on both **charging behavior** (plug-in time, duration, etc.) and **external traffic density** near charging locations.
+**SmartCharge AI** is designed to predict how much electricity an electric vehicle will consume during each residential charging session.  
+By combining **charging-behavior features** (start time, duration, weekday, user type) with **local traffic density**, the model learns non-linear relationships that drive real-world EV energy demand.
 
-The goal is to build a predictive model that helps:
-
-- Estimate charging loads for **unseen sessions** (e.g., future bookings).  
-- Support **grid demand forecasting** for residential charging stations.  
-- Evaluate how **traffic flow** correlates with EV usage patterns.
+As a **machine learning engineer**, this project demonstrates:
+- Building a preprocessing pipeline for mixed temporal and tabular data.  
+- Training and evaluating both classical (Linear Regression) and neural (PyTorch NN) models.  
+- Managing artifacts (scalers, imputers, weights) for production-ready inference.  
+- Designing a deployable API-friendly inference script for real-time prediction.
 
 ---
 
-## 🗂 Dataset Description
+##  Business Impact
 
-### 1️⃣ `charging_report.csv`
-Each row represents one residential EV charging session:
+Predicting EV charging demand enables:
+-  **Smart-grid load balancing** and power allocation.  
+-  **Dynamic pricing and energy cost optimization.**  
+-  **Infrastructure planning** — when and where to add chargers.  
+-  **Sustainability forecasting** — aligning demand with renewable energy generation.
+
+---
+
+##  Dataset Summary
+
+### 1 `charging_report.csv`
+| Column | Description |
+|--------|-------------|
+| `session_ID` | Unique ID for each charging session |
+| `Garage_ID`, `User_ID` | Identifiers for the charger and user |
+| `User_type` | `"Private"` or `"Shared"` |
+| `Start_plugin`, `End_plugout` | Timestamps for plug-in and plug-out |
+| `El_kWh` | Target variable — total charged energy |
+| `Duration_hours` | Charging duration |
+| `Plugin_category` | Time-of-day category |
+| `Duration_category` | Duration range (e.g., 3–6 hours) |
+
+> Note: The dataset uses **European decimal notation** (commas as decimals).
+
+---
+
+### 2️ `local_traffic.csv`
+Hourly vehicle counts from five nearby locations:
 
 | Column | Description |
 |--------|-------------|
-| `session_ID` | Unique identifier for each session |
-| `Garage_ID`, `User_ID` | Garage and user identifiers |
-| `User_type` | "Private" or "Shared" charger |
-| `Start_plugin`, `End_plugout` | Start and end timestamps |
-| `Start_plugin_hour`, `End_plugout_hour` | Rounded hours of session |
-| `El_kWh` | Charged energy (target variable) |
-| `Duration_hours` | Duration of charging session |
-| `Plugin_category` | Categorized plug-in time (morning, evening, etc.) |
-| `Duration_category` | Categorized duration |
-
-> Note: Some numeric values use **European commas** for decimals (e.g., `"0,35"` → `0.35`).
+| `Date_from` | Start of the one-hour traffic interval |
+| `Date_to` | End of the interval |
+| `Location 1` – `Location 5` | Vehicle counts per site |
 
 ---
 
-### 2️⃣ `local_traffic.csv`
-Hourly vehicle counts across 5 nearby traffic locations:
+##  Data Processing Pipeline
 
-| Column | Description |
-|--------|-------------|
-| `Date_from` | Start time of hourly traffic interval |
-| `Date_to` | End time of interval |
-| `Location 1` … `Location 5` | Vehicle counts per location |
-
----
-
-## 🧩 Model Workflow
-
-### ⚙️ Preprocessing Steps
-1. Parse timestamps and floor to nearest hour.  
-2. Merge charging and traffic data on `Start_plugin_hour ≈ Date_from`.  
-3. Drop unused or identifier columns.  
-4. Convert all numeric columns, replacing commas with dots.  
-5. Impute missing values using **median imputation**.  
-6. Scale features with **StandardScaler**.
-
-### 🧮 Models Trained
-| Model | Library | Notes |
-|--------|----------|-------|
-| Linear Regression | scikit-learn | Baseline model |
-| Neural Network | PyTorch | Two hidden layers (56 → 28 → 1) with ReLU |
+1. **Timestamp parsing & rounding** to hourly intervals.  
+2. **Merging datasets** on `Start_plugin_hour ≈ Date_from`.  
+3. **Dropping non-informative identifiers.**  
+4. **Numeric normalization** (replace commas, handle missing values).  
+5. **Feature scaling** with `StandardScaler`.  
+6. **Median imputation** for sparse traffic records.  
+7. **Artifact persistence** for model reproducibility.
 
 ---
 
-## 🧠 Training Results
+## Model Architecture
 
-| Metric | Linear Regression | Neural Network |
-|--------|--------------------|----------------|
-| Test MSE | ~139.7 | ~123.7 |
-| Test RMSE | ~11.82 kWh | ~11.12 kWh |
+###  Baseline: Linear Regression (scikit-learn)
+A simple regression model trained to establish baseline performance.
 
-> ✅ The neural network achieved ~6% lower error than linear regression, capturing non-linear dependencies between time, duration, and traffic.
+###  Neural Network: PyTorch Sequential Model
+```
+Input  →  Linear(56) → ReLU
+        →  Linear(28) → ReLU
+        →  Linear(1)
+```
+
+**Loss Function:** Mean Squared Error (MSE)  
+**Optimizer:** Adam (learning rate = 7e-4)  
+**Epochs:** 2000 – 3000  
 
 ---
 
-## 🧱 Repository Structure
+## Performance Metrics
+
+| Model | Test MSE | Test RMSE (kWh) |
+|-------|-----------|----------------|
+| Linear Regression | ≈ 139.7 | ≈ 11.82 |
+| Neural Network | ≈ 123.7 | ≈ 11.12 |
+
+> The neural model achieves roughly **6% lower error**, capturing non-linear demand patterns.
+
+---
+
+## Repository Structure
 
 ```
-EV-Charging-Prediction/
+SmartCharge-AI/
 │
 ├── charging_report.csv
 ├── local_traffic.csv
 │
-├── train_and_save.py        # Training pipeline + saves all artifacts
-├── predict_one.py           # Inference script for unseen data
+├── train.py      # Full training pipeline
+├── predict_one.py         # Single-session inference script
 │
 ├── models/
-│   ├── model.pth            # Trained model weights
-│   ├── model_best.pth       # Best checkpoint (lowest val MSE)
-│   ├── imputer.pkl          # Saved median imputer
-│   ├── scaler.pkl           # Saved standard scaler
-│   ├── feature_cols.npy     # Feature column order
-│   └── model_config.json    # Architecture details
+│   ├── model.pth          # Trained neural net weights
+│   ├── imputer.pkl        # Saved median imputer
+│   ├── scaler.pkl         # Feature scaler
+│   ├── feature_cols.npy   # Feature order for inference
+│   └── model_config.json  # Architecture metadata
 │
 └── README.md
 ```
 
 ---
 
-## 🚀 How to Run Locally
+## Getting Started
 
-### 1️⃣ Clone the repository
+### 1️ Clone the repo
 ```bash
-git clone https://github.com/<your-username>/EV-Charging-Prediction.git
-cd EV-Charging-Prediction
+git clone https://github.com/<your-username>/SmartCharge-AI.git
+cd SmartCharge-AI
 ```
 
-### 2️⃣ Create and activate a virtual environment
+### 2️ Create and activate a virtual environment
 ```bash
 python -m venv .venv
-source .venv/bin/activate     # macOS/Linux
+source .venv/bin/activate        # macOS/Linux
 # OR
-.venv\Scripts\activate      # Windows
+.venv\Scripts\activate           # Windows
 ```
 
-### 3️⃣ Install dependencies
+### 3️ Install dependencies
 ```bash
 pip install -r requirements.txt
+# or
+pip install pandas numpy scikit-learn torch joblib
 ```
-
-> If you don’t have a `requirements.txt`, use:
-> ```bash
-> pip install pandas numpy scikit-learn torch joblib
-> ```
 
 ---
 
-## 🧪 Training the Model
+## Training
+
+Run the full training pipeline:
 ```bash
 python train_and_save.py
 ```
 
 This script:
-- Cleans and merges the datasets  
-- Trains both Linear Regression and Neural Network models  
-- Prints training/validation losses  
-- Saves all preprocessing artifacts and model weights in `/models`
+- Cleans and merges input datasets  
+- Trains and evaluates both baselines  
+- Saves artifacts and model weights under `/models`
 
 ---
 
-## 🔮 Predicting a New Session
+## Predicting a New Charging Session
 
-Use the `predict_one.py` script to predict the expected **energy (kWh)** for a new plug-in event.
-
+To predict energy usage for a new event:
 ```bash
 python predict_one.py
 ```
 
-Example usage inside the script:
+Example usage in code:
 ```python
 pred = predict_kwh(
-    start_plugin_str="21.12.2018 10:20",  # Plug-in timestamp
-    duration_hours=0.05,                  # Duration in hours
+    start_plugin_str="21.12.2018 10:20",
+    duration_hours=0.05,
     traffic_hourly=prepare_traffic_hourly("local_traffic.csv"),
     art_dir="models"
 )
-print(f"Predicted energy for this session: {pred:.3f} kWh")
+print(f"Predicted energy: {pred:.3f} kWh")
 ```
 
-Expected output:
+Output:
 ```
-Predicted energy for this session: 0.342 kWh
-```
-
----
-
-## 📊 Example Output (Training Log)
-
-```
-Linear — Test MSE: 139.712488 | RMSE: 11.820004
-Epoch [400/2000] train MSE: 130.674774 | val MSE: 140.430466
-Epoch [800/2000] train MSE: 122.423889 | val MSE: 132.877869
-Epoch [1200/2000] train MSE: 112.439461 | val MSE: 123.599930
-Epoch [1600/2000] train MSE: 105.623222 | val MSE: 121.520691
-Epoch [2000/2000] train MSE: 101.806381 | val MSE: 123.664955
-NN — Test MSE: 123.664955 | RMSE: 11.120475
+Predicted energy: 0.342 kWh
 ```
 
 ---
 
-## 🧰 Technologies Used
+## Technologies
 
-- **Python 3.10+**
-- **Pandas** — Data handling and preprocessing  
-- **NumPy** — Numerical operations  
-- **scikit-learn** — Data splitting, scaling, regression models  
-- **PyTorch** — Neural network training and inference  
-- **Joblib** — Artifact persistence  
-- **JSON / NumPy** — Config and feature storage  
+- **Python 3.10+**  
+- **Pandas**, **NumPy** — Data processing  
+- **scikit-learn** — Feature scaling, baselines  
+- **PyTorch** — Neural network architecture & training  
+- **Joblib** — Model artifact storage  
 
 ---
 
-## 📈 Future Improvements
+## Engineering Highlights
 
-- Add **time-of-day sin/cos encoding** for cyclical time awareness  
-- Include **lagged traffic variables** (previous hour, next hour)  
-- Experiment with **dropout** and **batch normalization**  
-- Try **Gradient Boosting (XGBoost / LightGBM)** for comparison  
-- Deploy as a **Flask or FastAPI API** for real-time inference  
+- Fully reproducible preprocessing → scaler, imputer, and model stored together.  
+- Modular inference design for integration into REST APIs or IoT gateways.  
+- Tolerant time-series merge logic (±60 min window).  
+- Handles numeric, temporal, and categorical inputs robustly.  
 
 ---
 
-## 🧑‍💻 Author
+## Future Enhancements
+
+- Temporal feature encoding (sin/cos for hour-of-day).  
+- Lagged traffic signals to anticipate local congestion.  
+- Gradient Boosting or Transformer-based architectures for comparison.  
+- Dockerized API for **real-time energy prediction**.  
+
+---
+
+## Author
 
 **Olumba Chidubem Patrick**  
-📍 Machine Learning Engineer | Software Developer  
-💼 [LinkedIn](https://www.linkedin.com/in/patrickolumba) • [GitHub](https://github.com/patdal1810)
+Machine Learning Engineer | Software Developer  
+[LinkedIn](https://www.linkedin.com/in/patrick-olumba) • [GitHub](https://github.com/patdal1810)
 
 ---
 
-## 📜 License
+## License
 
-This project is licensed under the **MIT License** — feel free to use, modify, and share with credit.
+Licensed under the **MIT License** — free for personal and commercial use with attribution.
